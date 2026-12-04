@@ -1,8 +1,11 @@
-$ArgProxyFile1 = "$PSScriptRoot/assets/ArgProxy.noParam1.json"
-$ArgProxyFile2 = "$PSScriptRoot/assets/ArgProxy.noParam2.json"
-$ArgProxyFile3 = "$PSScriptRoot/assets/ArgProxy.withParam.json"
 Describe "Will return just argument array when configured" -tags CI {
     BeforeAll {
+        # Assigned here and not at the top of the file: Pester 5 and newer read the file to
+        # discover the tests and run the bodies in their own scope, so a variable set at file
+        # scope is gone by the time this BeforeAll runs, and these paths arrived as $null.
+        $ArgProxyFile1 = "$PSScriptRoot/assets/ArgProxy.noParam1.json"
+        $ArgProxyFile2 = "$PSScriptRoot/assets/ArgProxy.noParam2.json"
+        $ArgProxyFile3 = "$PSScriptRoot/assets/ArgProxy.withParam.json"
         $proxy1 = Import-CommandConfiguration $ArgProxyFile1
         $proxy2 = Import-CommandConfiguration $ArgProxyFile2
         $proxy3 = Import-CommandConfiguration $ArgProxyFile3

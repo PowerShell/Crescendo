@@ -239,23 +239,29 @@ if ($test) {
 
     # run the tests, but we do this in a separate process
     $script = @"
-    # be sure to not get pester 5
+    # be sure to not get pester 4
     if ( Get-Module Pester ) {
-        Get-Module Pester | Where-Object { $_.Version -gt "4.9.9" } | Remove-Module
+        Get-Module Pester | Where-Object { $_.Version -lt "6.0.0" } | Remove-Module
     }
-    Import-Module -Force -Name Pester -MaximumVersion 4.99
+    Import-Module -Force -Name Pester -MinimumVersion 6.0.0
 
     Import-Module -force "${PubRoot}"
     Push-Location "${TestRoot}"
     try {
-        `$pesterArgs = @{ PassThru = `$true }
+        # Pester 6 has no -CodeCoverage, -CodeCoverageOutputFile or -PassThru parameter. The same
+        # run is described by a configuration object instead.
+        `$config = New-PesterConfiguration
+        `$config.Run.PassThru = `$true
         if ( `$$coverage ) {
-            `$pesterArgs['CodeCoverageOutputFile'] = "${PSScriptRoot}/CoverageOutput.xml"
-            `$pesterArgs['CodeCoverage'] = "${PSScriptRoot}/out/Microsoft.PowerShell.Crescendo/${Version}/Microsoft.PowerShell.Crescendo.psm1"
+            `$config.CodeCoverage.Enabled = `$true
+            `$config.CodeCoverage.OutputPath = "${PSScriptRoot}/CoverageOutput.xml"
+            `$config.CodeCoverage.Path = "${PSScriptRoot}/out/Microsoft.PowerShell.Crescendo/${Version}/Microsoft.PowerShell.Crescendo.psm1"
         }
-        `$result = Invoke-Pester @pesterArgs
-        if (0 -ne `$result.FailedCount) {
-            `$result.testresult.Where({`$_.result -eq "Failed"}).Foreach({Write-Error `$_.Name})
+        `$result = Invoke-Pester -Configuration `$config
+        # Result rather than FailedCount: a file that cannot be loaded, or a failing BeforeAll, is
+        # counted as a failed container or block and leaves FailedCount at zero.
+        if ( 'Passed' -ne `$result.Result ) {
+            `$result.Tests.Where({`$_.Result -eq "Failed"}).Foreach({Write-Error `$_.ExpandedPath})
             throw ("{0} failed tests" -f `$result.FailedCount)
         }
     }

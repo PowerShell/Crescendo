@@ -1,6 +1,8 @@
 Describe "Packaging tests" {
     Context "Schema Tests" {
-        BeforeAll {
+        # Everything here feeds -TestCases, which is read at discovery. Nothing in a test body
+        # uses these variables, so the whole block belongs in BeforeDiscovery.
+        BeforeDiscovery {
             $schemaBase = "https://aka.ms/PowerShell/Crescendo/Schemas"
             $fileList = Get-ChildItem -File -Recurse "${PSScriptRoot}/.." | Where-Object { $_.Extension -eq ".json" -and (Select-String '"\$schema"' $_.FullName) }
             $testCases = $fileList |

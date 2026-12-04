@@ -1,4 +1,16 @@
 Describe "Export-CrescendoCommand tests" {
+	BeforeDiscovery {
+		# The two -TestCases lists below are read while Pester discovers the tests, so they cannot
+		# come from a BeforeAll. Both are derived from the sample configurations, which is also
+		# where the exported files get their names from.
+		$assetDir = Join-Path -Path $PSScriptRoot -ChildPath "../Samples"
+		$configurationSet = Get-ChildItem -Path $assetDir -Filter "Docker*" |
+			ForEach-Object { $_.FullName } |
+			Sort-Object
+		$commandNames = ($configurationSet | ForEach-Object { Import-CommandConfiguration $_ }).FunctionName | Sort-Object
+		$expectedFilenames = $commandNames.foreach({"${_}.crescendo.json"})
+	}
+
 	BeforeAll {
 		$assetDir = Join-Path -Path $PSScriptRoot -ChildPath "../Samples"
 		$configurationSet = Get-ChildItem -Path $assetDir -Filter "Docker*" |
@@ -8,15 +20,20 @@ Describe "Export-CrescendoCommand tests" {
 		$commandNames = $commands.FunctionName | Sort-Object
 		$expectedFilenames = $commandNames.foreach({"${_}.crescendo.json"})
 		$singleCommand = $commands[0]
+		# Read by a test in the SingleFile context as well. Pester 4 let a Context see what a
+		# sibling Context had assigned, Pester 5 and newer do not, so it belongs to the Describe.
+		$expectedCount = $expectedFilenames.Count
 	}
 
 	Context "MultipleFile parameter set" {
-		BeforeAll {
-			Export-CrescendoCommand -Command $commands -targetDirectory TestDrive:
-			$expectedCount = $expectedFilenames.Count
+		BeforeDiscovery {
 			$testCases = $expectedFilenames | Foreach-Object {
 				@{ file = $_ }
 			}
+		}
+
+		BeforeAll {
+			Export-CrescendoCommand -Command $commands -targetDirectory TestDrive:
 		}
 
 		It "Correct count of files should be present" {
@@ -45,12 +62,19 @@ Describe "Export-CrescendoCommand tests" {
 	}
 
 	Context "SingleFile parameter set" {
+		BeforeDiscovery {
+			# The commands the combo file is expected to carry. This list used to be read back out
+			# of the file the test then asserts against, which cannot happen at discovery, and only
+			# ever compared the file with itself.
+			$testCases = $commandNames.Foreach({@{ file = $_ }})
+		}
+
+
 		BeforeAll {
 			$comboCrescendoFile = "TestDrive:combo.crescendo.json"
 			Export-CrescendoCommand -Command $commands -filename $comboCrescendoFile
 			$comboJson = Get-Content $comboCrescendoFile | ConvertFrom-Json
 			$comboCommandNames = $comboJson.Commands.Foreach({"{0}-{1}" -f $_.Verb, $_.Noun})
-			$testCases = $comboCommandNames.Foreach({@{ file = $_ }})
 
 			$singleCrescendoFile = "TestDrive:single.crescendo.json"
 			Export-CrescendoCommand -Command $singleCommand -filename $singleCrescendoFile
@@ -86,7 +110,10 @@ Describe "Export-CrescendoCommand tests" {
 
 		It "If the file exists, an error should be thrown" {
 			{ Export-CrescendoCommand -Command $commands -filename $comboCrescendoFile } |
-				Should -Throw "File '$comboCrescendoFile' already exists"
+				# Pester 4 matched the expected message as a substring, Pester 5 and newer match it
+				# with -like. The real message carries ' Use -Force to overwrite' after this, so
+				# without the wildcard the match fails.
+				Should -Throw "File '$comboCrescendoFile' already exists*"
 		}
 
 		It "Force should overwrite the file without error" {

@@ -34,59 +34,64 @@ Describe "Crescendo supports transforming the parameter argument values" {
     It "Should transform a simple argument value (mult2)" {
         $result = Invoke-Echo -mult2 5
         $result.Count | Should -Be 2
-        $result[0] | Should Be "Argument 1 <--p3>"
-        $result[1] | Should Be "Argument 2 <10>"
+        $result[0] | Should -Be "Argument 1 <--p3>"
+        $result[1] | Should -Be "Argument 2 <10>"
     }
 
     It "Should transform a simple argument value (join)" {
         $result = Invoke-Echo -join a,b,c
         $result.Count | Should -Be 2
-        $result[0] | Should Be "Argument 1 <--p2>"
-        $result[1] | Should Be "Argument 2 <a,b,c>"
+        $result[0] | Should -Be "Argument 1 <--p2>"
+        $result[1] | Should -Be "Argument 2 <a,b,c>"
     }
 
     It "Should transform a hashtable argument (hasht1)" {
         $result = Invoke-Echo -hasht1 @{a=1;b=2;c=3}
         $result.Count | Should -Be 2
-        $result[0] | Should Be "Argument 1 <--p1>"
+        $result[0] | Should -Be "Argument 1 <--p1>"
         # we can't be guaranteed of the order of the hashtable keys
         # so we have to do it ourselves
         $observedResult = $result[1]
         $observedResult -match "(Argument 2 <)(.*)(>)" | Should -Be $true
         $kvps = $matches[2].Split(",") | Sort-Object
         $reconstructedResult = $matches[1] + ($kvps -join ",") + $matches[3]
-        $reconstructedResult | Should Be "Argument 2 <a=1,b=2,c=3>"
+        $reconstructedResult | Should -Be "Argument 2 <a=1,b=2,c=3>"
     }
 
     It "Should transform an ordered dictionary argument (hasht2)" {
         $result = Invoke-Echo -hasht2 ([ordered]@{a=1;b=2;c=3})
         $result.Count | Should -Be 2
-        $result[0] | Should Be "Argument 1 <--p1ordered>"
-        $result[1] | Should Be "Argument 2 <a=1,b=2,c=3>"
+        $result[0] | Should -Be "Argument 1 <--p1ordered>"
+        $result[1] | Should -Be "Argument 2 <a=1,b=2,c=3>"
     }
 
     It "Should transform an array argument value into multiple argument (multmult1)" {
         $result = Invoke-Echo -multmult1 (3..6)
         $result.Count | Should -Be 5
-        $result[0] | Should Be "Argument 1 <--p4>"
-        $result[1] | Should Be "Argument 2 <6>"
-        $result[2] | Should Be "Argument 3 <8>"
-        $result[3] | Should Be "Argument 4 <10>"
-        $result[4] | Should Be "Argument 5 <12>"
+        $result[0] | Should -Be "Argument 1 <--p4>"
+        $result[1] | Should -Be "Argument 2 <6>"
+        $result[2] | Should -Be "Argument 3 <8>"
+        $result[3] | Should -Be "Argument 4 <10>"
+        $result[4] | Should -Be "Argument 5 <12>"
     }
 
     It "Should transform an array argument value into single argument (multmult2)" {
         $result = Invoke-Echo -multmult2 (3..6)
         $result.Count | Should -Be 2
-        $result[0] | Should Be "Argument 1 <--p5>"
-        $result[1] | Should Be "Argument 2 <6,8,10,12>"
+        $result[0] | Should -Be "Argument 1 <--p5>"
+        $result[1] | Should -Be "Argument 2 <6,8,10,12>"
     }
 
     Context "Argument transform content tests" {
+        BeforeDiscovery {
+            # Built here and not in BeforeAll: -TestCases is read at discovery, before any
+            # BeforeAll has run.
+            $tCases = @{ Name = "double" },@{ Name = "myfunction" }
+        }
+
         BeforeAll {
             $t = $e = $null
             $AST = [Parser]::ParseFile("${TESTDRIVE}/modules/TransformModule2.psm1",[ref]$t,[ref]$e)
-            $tCases = @{ Name = "double" },@{ Name = "myfunction" }
         }
         
         It "The transform module should have no syntax errors" {

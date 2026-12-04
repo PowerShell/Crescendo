@@ -1,12 +1,18 @@
 Describe "Create proxy from Schema" -tags CI {
-    BeforeAll {
+    BeforeDiscovery {
+        # -TestCases is read at discovery. The same sample files are read again in BeforeAll,
+        # because the tests further down use $proxies at run time.
         $proxies = Get-ChildItem "${PSScriptRoot}/../Samples" -Filter *.json
         $testCases = @()
         foreach ( $proxy in $proxies ) {
             $platforms = (Get-Content $proxy.FullName | ConvertFrom-Json | ForEach-Object {$_.Commands} ).Platform
             if ( $platforms -eq $null ) {
                 $platforms = "Windows","Linux","MacOS"
-            }
+    }
+
+    BeforeAll {
+        $proxies = Get-ChildItem "${PSScriptRoot}/../Samples" -Filter *.json
+    }
             $testCases += @{ Path = $proxy.FullName; Name = $proxy.BaseName; Platform = $platforms }
         }
     }

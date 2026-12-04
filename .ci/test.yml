@@ -11,7 +11,7 @@ jobs:
   displayName: ${{ parameters.displayName }}
   steps:
   - ${{ parameters.powershellExecutable }}: |
-      Install-module Pester -Force -MaximumVersion 4.99
+      Install-module Pester -Force -MinimumVersion 6.0.0
     displayName: Install dependencies - Pester
     timeoutInMinutes: 10
 

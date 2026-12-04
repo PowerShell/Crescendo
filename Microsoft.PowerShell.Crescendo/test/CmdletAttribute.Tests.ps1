@@ -7,7 +7,10 @@ Describe "Ensure that the cmdlet attribute is created correctly" {
 		}
 	}
 	Context "Object model tests for ConfirmImpact" {
-		BeforeAll {
+		# -TestCases is read while Pester discovers the tests, and BeforeAll runs later, so the
+		# data has to be built in BeforeDiscovery. From a BeforeAll it is $null at discovery and
+		# the It generates no tests at all.
+		BeforeDiscovery {
 			$testcases = @{ Level = "High"; Verb = "get"; Noun = "thing1" },
 				@{ Level = "Medium"; Verb = "get"; Noun = "thing2" },
 				@{ Level = "Low"; Verb = "get"; Noun = "thing3" },
@@ -34,12 +37,15 @@ Describe "Ensure that the cmdlet attribute is created correctly" {
 
 	}
 	Context "Object model tests for ConfirmImpact" {
-		BeforeAll {
+		BeforeDiscovery {
 			$testcases = @{ Setting = "High"; Expected = "High"; Command = "get-thing1" },
 				@{ Setting = "Medium"; Expected = "Medium"; Command = "get-thing2" },
 				@{ Setting = "Low"; Expected = "Low"; Command = "get-thing3" },
 				@{ Setting = "None"; Expected = "None"; Command = "get-thing4" },
 				@{ Setting = ""; Expected = "Medium"; Command = "get-thing5" } # not explicitely set
+		}
+
+		BeforeAll {
 			$cmds = Import-CommandConfiguration $PSScriptRoot/assets/SetConfirmImpact.json
 			$cmds.Foreach({Invoke-Expression ($_.ToString())})
 		}

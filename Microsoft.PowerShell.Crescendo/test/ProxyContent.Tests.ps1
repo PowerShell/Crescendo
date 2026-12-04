@@ -38,27 +38,66 @@ Describe "The help content for the proxy function is correct" -tags CI {
     }
 
     Context "The command info data" {
-        BeforeAll {
+        BeforeDiscovery {
+            # Only the property names can be known at discovery, which is when -TestCases is
+            # read. The observed and the expected value are both computed from the generated
+            # proxy, so they are looked up in BeforeAll and the test body pairs them up by
+            # name. Built in a BeforeAll the list is $null at discovery and this It generated
+            # no tests at all.
             $testCases = @(
-                @{ Name = "Name"; value = $commandInfo.Name; expectedValue = "Invoke-Thing1" }   
-                @{ Name = "Verb"; value = $commandInfo.Verb; expectedValue = $proxyData.Verb }
-                @{ Name = "Noun"; value = $commandInfo.Noun; expectedValue = $proxyData.Noun }
-                @{ Name = "Parameter1Name"; value = $commandinfo.parameters['Parameter1'].Name; expectedValue = $proxyData.Parameters[0].Name }
-                @{ Name = "Parameter1Alias"; value = $commandinfo.parameters['Parameter1'].Aliases; expectedValue = $proxyData.Parameters[0].aliases }
-                @{ Name = "Parameter1IsMandatory"; value = $commandinfo.parameters['Parameter1'].Attributes.Mandatory; expectedValue = $proxyData.Parameters[0].Mandatory }
-                @{ Name = "Parameter1ValidValues"; value = $commandinfo.parameters['Parameter1'].Attributes.ValidValues; expectedValue = @("one","two") }
-                @{ Name = "Parameter1ValidLength"; value = $commandInfo.parameters['Parameter1'].attributes[2].Foreach({$_.MinLength;$_.MaxLength}); expectedValue = @(1,10) }
-                @{ Name = "Parameter1SetName"; value = $commandinfo.parameters['Parameter1'].Attributes[0].parametersetname; expectedValue = $proxyData.parameters[0].ParameterSetName }
-                @{ Name = "Parameter2SetName"; value = $commandinfo.parameters['Parameter2'].Attributes[0].parametersetname; expectedValue = $proxyData.parameters[1].ParameterSetName }
-                @{ Name = "Parameter2Name"; value = $commandinfo.parameters['Parameter2'].Name; expectedValue = $proxyData.Parameters[1].Name }
-                @{ Name = "Parameter2Alias"; value = $commandinfo.parameters['Parameter2'].Aliases; expectedValue = $proxyData.Parameters[1].aliases }
-                @{ Name = "Parameter2IsMandatory"; value = $commandinfo.parameters['Parameter2'].Attributes.Mandatory; expectedValue = $proxyData.Parameters[1].Mandatory }
+                @{ Name = "Name" }
+                @{ Name = "Verb" }
+                @{ Name = "Noun" }
+                @{ Name = "Parameter1Name" }
+                @{ Name = "Parameter1Alias" }
+                @{ Name = "Parameter1IsMandatory" }
+                @{ Name = "Parameter1ValidValues" }
+                @{ Name = "Parameter1ValidLength" }
+                @{ Name = "Parameter1SetName" }
+                @{ Name = "Parameter2SetName" }
+                @{ Name = "Parameter2Name" }
+                @{ Name = "Parameter2Alias" }
+                @{ Name = "Parameter2IsMandatory" }
             )
-
         }
-        It "Property '<Name>' should be '<expectedValue>'" -TestCases $testCases {
-            param ( [string]$name, [string]$value, [string]$expectedValue )
-            $value | Should -Be $expectedValue
+
+        BeforeAll {
+            $observed = @{
+                "Name" = $commandInfo.Name
+                "Verb" = $commandInfo.Verb
+                "Noun" = $commandInfo.Noun
+                "Parameter1Name" = $commandinfo.parameters['Parameter1'].Name
+                "Parameter1Alias" = $commandinfo.parameters['Parameter1'].Aliases
+                "Parameter1IsMandatory" = $commandinfo.parameters['Parameter1'].Attributes.Mandatory
+                "Parameter1ValidValues" = $commandinfo.parameters['Parameter1'].Attributes.ValidValues
+                "Parameter1ValidLength" = $commandInfo.parameters['Parameter1'].attributes[2].Foreach({$_.MinLength;$_.MaxLength})
+                "Parameter1SetName" = $commandinfo.parameters['Parameter1'].Attributes[0].parametersetname
+                "Parameter2SetName" = $commandinfo.parameters['Parameter2'].Attributes[0].parametersetname
+                "Parameter2Name" = $commandinfo.parameters['Parameter2'].Name
+                "Parameter2Alias" = $commandinfo.parameters['Parameter2'].Aliases
+                "Parameter2IsMandatory" = $commandinfo.parameters['Parameter2'].Attributes.Mandatory
+            }
+
+            $expected = @{
+                "Name" = "Invoke-Thing1"
+                "Verb" = $proxyData.Verb
+                "Noun" = $proxyData.Noun
+                "Parameter1Name" = $proxyData.Parameters[0].Name
+                "Parameter1Alias" = $proxyData.Parameters[0].aliases
+                "Parameter1IsMandatory" = $proxyData.Parameters[0].Mandatory
+                "Parameter1ValidValues" = @("one","two")
+                "Parameter1ValidLength" = @(1,10)
+                "Parameter1SetName" = $proxyData.parameters[0].ParameterSetName
+                "Parameter2SetName" = $proxyData.parameters[1].ParameterSetName
+                "Parameter2Name" = $proxyData.Parameters[1].Name
+                "Parameter2Alias" = $proxyData.Parameters[1].aliases
+                "Parameter2IsMandatory" = $proxyData.Parameters[1].Mandatory
+            }
+        }
+
+        It "Property '<Name>' has the expected value" -TestCases $testCases {
+            param ( [string]$Name )
+            [string]$observed[$Name] | Should -Be ([string]$expected[$Name])
         }
     }
 

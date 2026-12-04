@@ -1,11 +1,9 @@
 Describe "Schema tests" {
-	BeforeAll {
+	BeforeDiscovery {
+		# The xPath list further down feeds -TestCases, which Pester reads while it discovers the
+		# tests. The types the list is built from therefore have to be looked up here. Read in
+		# BeforeAll they are $null at discovery, and the two Its below generate no tests at all.
 		$module = Get-Module Microsoft.PowerShell.Crescendo
-		$schemaPath = Join-Path -Path $module.ModuleBase -ChildPath Schemas -AdditionalChildPath 2022-06
-		$schemaObject = Get-Content $schemaPath | ConvertFrom-Json
-		# convert the schema to xml to make it easier to query
-		$schemaXml = [xml][newtonsoft.json.jsonconvert]::DeserializeXNode((get-content -raw $schemaPath), "Root").ToString()
-
 		$commandObject = & $module {[command]}
 		$parameterObject = & $module {[parameterinfo]}
 		$usageObject = & $module {[usageinfo]}
@@ -14,8 +12,17 @@ Describe "Schema tests" {
 		$elevationObject = & $module {[elevation]}
 	}
 
+	BeforeAll {
+		$module = Get-Module Microsoft.PowerShell.Crescendo
+		$schemaPath = Join-Path -Path $module.ModuleBase -ChildPath Schemas -AdditionalChildPath 2022-06
+		$schemaObject = Get-Content $schemaPath | ConvertFrom-Json
+		# convert the schema to xml to make it easier to query
+		$schemaXml = [xml][newtonsoft.json.jsonconvert]::DeserializeXNode((get-content -raw $schemaPath), "Root").ToString()
+
+	}
+
 	Context 'Each element should have a description' {
-		BeforeAll {
+		BeforeDiscovery {
 			$xPath = @()
 			$cmdXPath = "/Root/definitions/command"
 			$xPath += $cmdXPath
