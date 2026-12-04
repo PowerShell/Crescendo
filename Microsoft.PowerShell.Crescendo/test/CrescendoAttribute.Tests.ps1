@@ -1,4 +1,13 @@
 Describe "Attribute Tests" {
+    BeforeDiscovery {
+        # The functions the samples generate, by name. -TestCases is read while Pester discovers
+        # the tests, and the generated module does not exist yet: BeforeAll builds it into
+        # TestDrive, which has no path at discovery either. The names are the one thing the sample
+        # configurations already carry, and the test body looks the function itself up by name.
+        $SampleDir = (Resolve-Path (Join-Path -Path $PSScriptRoot -ChildPath .. -AdditionalChildPath Samples)).Path
+        $testCaseNames = (Get-ChildItem "${SampleDir}/*.json").Foreach({Get-Content $_ | ConvertFrom-Json -Depth 10}).Foreach({$_.Commands}).Foreach({@{ Name = "{0}-{1}" -f $_.Verb, $_.Noun }})
+    }
+
     BeforeAll {
         # Create a crescendo module
         $ModuleName = "tModule"
@@ -9,8 +18,6 @@ Describe "Attribute Tests" {
         $ModuleInfo = Import-Module "${ModulePath}.psd1" -Force -PassThru
         $mFunctions = Get-Command -Module tModule | Where-Object { $_.CommandType -eq "Function" }
         $configs = (Get-ChildItem "${SampleDir}/*.json").Foreach({Get-Content $_ | ConvertFrom-Json -depth 10}).Foreach({$_.Commands})
-        $functionTestCases = $mFunctions.ForEach({@{ Name = $_.Name; Function = $_ }})
-        $elevationTestCases = $mFunctions.Foreach({@{ Name = $_.Name; Function = $_; Configuration = $configs }})
     }
 
     AfterAll {
@@ -62,14 +69,17 @@ Describe "Attribute Tests" {
     }
 
     Context "Basic Functionality" {
-        It "Identifies the function '<Name>' as being created by Crescendo" -TestCases $functionTestCases {
-            param ( [string]$Name, [System.Management.Automation.FunctionInfo]$Function)
+        It "Identifies the function '<Name>' as being created by Crescendo" -TestCases $testCaseNames {
+            param ( [string]$Name )
+            $Function = $mFunctions.Where({$_.Name -eq $Name})[0]
             $result = $Function | Test-IsCrescendoCommand 
             $result.IsCrescendoCommand | Should -Be $true
         }
 
-        It "Properly identifies whether the function '<Name>' will elevate" -TestCases $elevationTestCases {
-            param ( [string]$Name, [System.Management.Automation.FunctionInfo]$Function, [pscustomobject[]]$Configuration)
+        It "Properly identifies whether the function '<Name>' will elevate" -TestCases $testCaseNames {
+            param ( [string]$Name )
+            $Function = $mFunctions.Where({$_.Name -eq $Name})[0]
+            $Configuration = $configs
             $config = $Configuration.Where({$cmdletName = "{0}-{1}" -f $_.Verb,$_.Noun; $cmdletName -eq $Name})
             $IsElevated = $config.Elevation -ne $null ? $true : $false
             $observed = $Function | Test-IsCrescendoCommand

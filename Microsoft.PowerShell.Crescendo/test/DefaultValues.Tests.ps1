@@ -14,7 +14,7 @@ Describe "Can handle default values correctly" {
 			"--par2"
 			"defval2"
 		)
-		$result.count | Should be $expectedResults.Count
+		$result.count | Should -be $expectedResults.Count
 		$result | Should -Be $expectedResults
 	}
 

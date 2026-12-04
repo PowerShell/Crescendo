@@ -1,9 +1,12 @@
 
-$streamProxyFile = "$PSScriptRoot/assets/StreamProxy.json"
-$bulkProxyFile = "$PSScriptRoot/assets/BulkProxy.json"
 
 Describe "The framework respects the streamoutput setting (these tests take a while)" -tags CI {
     BeforeAll {
+        # Assigned here and not at the top of the file: Pester 5 and newer read the file to
+        # discover the tests and run the bodies in their own scope, so a variable set at file
+        # scope is gone by the time this BeforeAll runs, and these paths arrived as $null.
+        $streamProxyFile = "$PSScriptRoot/assets/StreamProxy.json"
+        $bulkProxyFile = "$PSScriptRoot/assets/BulkProxy.json"
         $streamProxy = Import-CommandConfiguration $streamProxyFile
         $bulkProxy = Import-CommandConfiguration $bulkProxyFile
         function New-StreamOutput {
